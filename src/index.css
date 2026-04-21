@@ -240,6 +240,7 @@ h4 {
 }
 
 .room-shell {
+  position: relative;
   border: 2px solid var(--ink-1);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(244, 249, 255, 0.9));
   border-radius: 12px;
@@ -271,6 +272,26 @@ h4 {
 .room-interact-maintenance:hover {
   border-color: #f1cc74;
   background: linear-gradient(180deg, #fffdf7, #fff8e8);
+}
+
+.room-interact-occupied:hover::after,
+.room-interact-maintenance:hover::after {
+  content: '✕';
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #ffffff;
 }
 
 .room-recommended {

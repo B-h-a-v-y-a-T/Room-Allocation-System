@@ -152,7 +152,8 @@ function pseudoPatternConflict(room: Room, startAt: Date, endAt: Date) {
   const roomSeed = room.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const cycle = (daySeed + roomSeed) % 11;
 
-  if (cycle <= 1) {
+  // Keep some deterministic blocked slots, but make availability a bit better.
+  if (cycle <= 2) {
     return false;
   }
 
@@ -283,6 +284,7 @@ function App() {
     const source = rooms.filter((room) => {
       if (bookingSpace === 'stall' && room.type !== 'stall') return false;
       if (bookingSpace === 'corridor' && room.type !== 'corridor') return false;
+      if (bookingSpace === 'floor' && (room.type === 'stall' || room.type === 'corridor')) return false;
       if (bookingSpace === 'floor' && discoveryMode === 'floor' && room.floor !== selectedFloor) return false;
       if (selectedWing !== 'all' && room.wing !== selectedWing) return false;
       if (filterType !== 'all' && room.type !== filterType) return false;
@@ -336,8 +338,8 @@ function App() {
 
   const showRegularSections =
     bookingSpace === 'floor' && (filterType === 'all' || filterType === 'lecture' || filterType === 'lab' || filterType === 'seminar');
-  const showStallSection = isDedicatedStallMode || (bookingSpace === 'floor' && (filterType === 'all' || filterType === 'stall'));
-  const showCorridorSection = isDedicatedCorridorMode || (bookingSpace === 'floor' && (filterType === 'all' || filterType === 'corridor'));
+  const showStallSection = isDedicatedStallMode;
+  const showCorridorSection = isDedicatedCorridorMode;
 
   const standardRooms = sortedRooms.filter((room) => room.type !== 'stall' && room.type !== 'corridor');
   const floorStallRooms = sortedRooms.filter((room) => room.type === 'stall' && !isCanteenStall(room));
@@ -357,6 +359,13 @@ function App() {
 
     return matched.sort((a, b) => (a.name || a.number).localeCompare(b.name || b.number));
   }, [rooms, selectedWing, searchValue]);
+
+  const roomTypeOptions = useMemo<Array<RoomType | 'all'>>(() => {
+    if (bookingSpace === 'floor') {
+      return ['all', 'lecture', 'lab', 'seminar'];
+    }
+    return ['all', 'lecture', 'lab', 'seminar', 'stall', 'corridor'];
+  }, [bookingSpace]);
 
   const wingARooms = standardRooms.filter((room) => room.wing === 'A');
   const wingBRooms = standardRooms.filter((room) => room.wing === 'B');
@@ -660,6 +669,7 @@ function App() {
                   whileTap={{ scale: 0.98 }}
                   onClick={() => {
                     setBookingSpace('floor');
+                    setFilterType('all');
                     setDiscoveryMode('timeslot');
                     setCurrentView('rooms');
                   }}
@@ -681,6 +691,7 @@ function App() {
                     onClick={() => {
                       setSelectedFloor(item.floor);
                       setBookingSpace('floor');
+                      setFilterType('all');
                       setDiscoveryMode('floor');
                       setCurrentView('rooms');
                       setSearchValue('');
@@ -725,7 +736,7 @@ function App() {
                   }}
                   className="floor-tile ui-pressable text-left rounded-[22px] p-5 sm:p-6 border border-emerald-200 bg-emerald-50/70"
                 >
-                  <span className="text-xs uppercase tracking-[0.17em] text-emerald-700">Dedicated Zone</span>
+                  <span className="text-xs uppercase tracking-[0.17em] text-emerald-700"></span>
                   <p className="mt-3 text-2xl font-black text-emerald-900">Stall Booking</p>
                   <p className="mt-2 text-sm text-emerald-800">Includes all floor stalls and both canteen stalls.</p>
                 </motion.button>
@@ -743,7 +754,7 @@ function App() {
                   }}
                   className="floor-tile ui-pressable text-left rounded-[22px] p-5 sm:p-6 border border-cyan-200 bg-cyan-50/70"
                 >
-                  <span className="text-xs uppercase tracking-[0.17em] text-cyan-700">Dedicated Zone</span>
+                  <span className="text-xs uppercase tracking-[0.17em] text-cyan-700"></span>
                   <p className="mt-3 text-2xl font-black text-cyan-900">Corridor Booking</p>
                   <p className="mt-2 text-sm text-cyan-800">Book corridor spaces across both wings on every floor.</p>
                 </motion.button>
@@ -763,6 +774,7 @@ function App() {
                 whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   setBookingSpace('floor');
+                  setFilterType('all');
                   setCurrentView('floors');
                 }}
                 className="ui-link-btn inline-flex items-center gap-1.5 text-sky-700 hover:text-sky-900 transition-colors"
@@ -869,7 +881,7 @@ function App() {
                   <div>
                     <p className="text-xs uppercase tracking-[0.16em] text-slate-500 mb-2">Room Type</p>
                     <div className="flex flex-wrap gap-2">
-                      {(['all', 'lecture', 'lab', 'seminar', 'stall', 'corridor'] as const).map((type) => (
+                      {roomTypeOptions.map((type) => (
                         <ToggleButton
                           key={type}
                           active={filterType === type}
